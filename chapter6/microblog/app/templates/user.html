@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{#个人资料页面#}
+{#{% block content %}#}
+{#    <h1>User: {{ user.username }}</h1>#}
+{#    <hr>#}
+{#    {% for post in posts %}#}
+{#    <p>#}
+{#    {{ post.author.username }} says: <b>{{ post.body }}</b>#}
+{#    </p>#}
+{#    {% endfor %}#}
+{#{% endblock %}#}
+
+{% block content %}
+    <table>
+        <tr valign="top">
+            {#        让 User 类负责返回头像 URL #}
+            <td><img src="{{ user.avatar(128) }}"></td>
+            <td>
+                <h1>User: {{ user.username }}</h1>
+{#                使用 Jinja 的条件语句包裹这两个字段，因为只有在它们被设置时才希望它们可见#}
+                {% if user.about_me %}<p>{{ user.about_me }}</p>{% endif %}
+                {% if user.last_seen %}<p>Last seen on: {{ user.last_seen }}</p>{% endif %}
+{#                确保当你查看自己的个人资料时会出现编辑链接，而查看他人资料时则不会显示。#}
+                {% if user == current_user %}
+                    <p><a href="{{ url_for('edit_profile') }}">Edit your profile</a></p>
+                {% endif %}
+            </td>
+        </tr>
+    </table>
+    <hr>
+    {% for post in posts %}
+        {% include '_post.html' %}
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,31 @@
+# 测试
+# 直接 docker run redis:latest 不会将6379端口映射到宿主机
+docker run -d -p 6379:6379 redis:latest
+# 查看正在运行的容器
+docker ps
+# 在第一个终端窗口中启动一个RQ 工作器实例
+(venv) $ rq worker microblog-tasks
+# 在第二个终端窗口中，使用 flask run 启动 Flask 应用程序(请记住先设置 FLASK_APP )
+
+
+#  Docker 部署
+# 在应用程序使用的同一网络上创建一个 Redis 容器
+docker run --name redis -d -p 6379:6379 --network microblog-network redis:latest
+# 设置 REDIS_URL 环境变量
+docker run --name microblog -d -p 8000:5000 --rm -e SECRET_KEY=my-secret-key \
+    -e MAIL_SERVER=smtp.googlemail.com -e MAIL_PORT=587 -e MAIL_USE_TLS=true \
+    -e MAIL_USERNAME=<your-gmail-username> -e MAIL_PASSWORD=<your-gmail-password> \
+    --network microblog-network \
+    -e DATABASE_URL=mysql+pymysql://microblog:<database-password>@mysql/microblog \
+    -e REDIS_URL=redis://redis:6379/0 \
+    microblog:latest
+# 为 RQ 工作线程运行一个容器
+docker run --name rq-worker -d --rm -e SECRET_KEY=my-secret-key \
+    -e MAIL_SERVER=smtp.googlemail.com -e MAIL_PORT=587 -e MAIL_USE_TLS=true \
+    -e MAIL_USERNAME=<your-gmail-username> -e MAIL_PASSWORD=<your-gmail-password> \
+    --network microblog-network \
+    -e DATABASE_URL=mysql+pymysql://microblog:<database-password>@mysql/microblog \
+    -e REDIS_URL=redis://redis:6379/0 \
+    --entrypoint venv/bin/rq \
+    microblog:latest worker -u redis://redis:6379/0 microblog-tasks
+    

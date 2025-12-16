@@ -1,0 +1,28 @@
+{#登录表单模板#}
+{#通过 extends 模板继承语句复用 base.html 模板, 以确保应用所有页面都包含顶部导航栏的一致布局。#}
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Sign In</h1>
+    <form action="" method="post" novalidate>
+    {#HTML <form> 元素用作网页表单的容器。表单的 action 属性用于告诉浏览器在提交用户输入的信息时应使用的 URL。当 action 设置为空字符串时，表单会提交到地址栏中当前的 URL，也就是在页面上生成表单的 URL。 method 属性指定了在将表单提交到服务器时应使用的 HTTP 请求方法。默认情况下，使用 GET 请求发送，但在几乎所有情况下，使用 POST 请求能提供更好的用户体验，因为这类请求可以将表单数据放在请求体中，而 GET 请求则会将表单字段添加到 URL 中，使浏览器地址栏变得杂乱。 novalidate 属性用于告诉网页浏览器不要对表单中的字段进行验证，这实际上将此任务交给了服务器上运行的 Flask 应用程序。使用 novalidate 是完全可选的。#}
+        {{ form.hidden_tag() }}
+        {#form.hidden_tag()模板参数生成一个包含令牌的隐藏字段，该令牌用于保护表单免受CSRF攻击。要使表单受到保护，您只需包含这个隐藏字段并在Flask配置中定义SECRET_KEY变量。如果您处理好这两件事，Flask-WTF会为您完成剩余的工作。#}
+        <p>
+            {{ form.username.label }}<br>
+            {{ form.username(size=32) }}<br>
+            {% for error in form.username.errors %}
+            <span style="color: red;">[{{ error }}]</span>
+            {% endfor %}
+        </p>
+        <p>
+            {{ form.password.label }}<br>
+            {{ form.password(size=32) }}<br>
+            {% for error in form.password.errors %}
+            <span style="color: red;">[{{ error }}]</span>
+            {% endfor %}
+        </p>
+        <p>{{ form.remember_me() }} {{ form.remember_me.label }}</p>
+        <p>{{ form.submit() }}</p>
+    </form>
+{% endblock %}

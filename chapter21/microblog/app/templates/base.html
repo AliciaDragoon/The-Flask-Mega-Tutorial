@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if title %}
+  <title>{{ title }} - Microblog</title>
+  {% else %}
+  <title>{{ _('Welcome to Microblog') }}</title>
+  {% endif %}
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg bg-body-tertiary">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('main.index') }}">Microblog</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.index') }}">{{ _('Home') }}</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.explore') }}">{{ _('Explore') }}</a>
+          </li>
+          {% if g.search_form %}
+          <form class="navbar-form navbar-left" method="get" action="{{ url_for('main.search') }}">
+            <div class="form-group">
+              {{ g.search_form.q(size=20, class='form-control', placeholder=g.search_form.q.label.text) }}
+            </div>
+          </form>
+          {% endif %}
+        </ul>
+        <ul class="navbar-nav mb-2 mb-lg-0">
+          {% if current_user.is_anonymous %}
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('auth.login') }}">{{ _('Login') }}</a>
+          </li>
+          {% else %}
+
+          <!-- 导航栏中的消息链接 -->
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.messages') }}">{{ _('Messages') }}
+              <!-- 从模板中调用添加到 User 模型中的 unread_message_count() 方法，并将该数字存储在相同名称的模板变量中。然后如果该变量非零，就在消息链接旁边添加带有数字的徽章。 -->
+              {% set unread_message_count = current_user.unread_message_count() %}
+              <span id="message_count" class="badge text-bg-danger" <!-- 当unread_message_count非零时，visibility CSS
+                属性设置为visible，如果为零则设置为hidden。 -->
+                style="visibility: {% if unread_message_count %}visible{% else %}hidden{% endif %};">
+                {{ unread_message_count }}
+              </span>
+            </a>
+          </li>
+
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.user', username=current_user.username) }}">{{
+              _('Profile') }}</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('auth.logout') }}">{{ _('Logout') }}</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <div class="container mt-3">
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-info" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous">
+    </script>
+  {{ moment.include_moment() }}
+  {{ moment.lang(g.locale) }}
+  <script>
+    async function translate(sourceElem, destElem, sourceLang, destLang) {
+      document.getElementById(destElem).innerHTML =
+        '<img src="{{ url_for('static', filename='loading.gif') }}">';
+      const response = await fetch('/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          text: document.getElementById(sourceElem).innerText,
+          source_language: sourceLang,
+          dest_language: destLang
+        })
+      })
+      const data = await response.json();
+      document.getElementById(destElem).innerText = data.text;
+    }
+
+    function initialize_popovers() {
+      const popups = document.getElementsByClassName('user_popup');
+      for (let i = 0; i < popups.length; i++) {
+        const popover = new bootstrap.Popover(popups[i], {
+          content: 'Loading...',
+          trigger: 'hover focus',
+          placement: 'right',
+          html: true,
+          sanitize: false,
+          delay: { show: 500, hide: 0 },
+          container: popups[i],
+          customClass: 'd-inline',
+        });
+        popups[i].addEventListener('show.bs.popover', async (ev) => {
+          if (ev.target.popupLoaded) {
+            return;
+          }
+          const response = await fetch('/user/' + ev.target.innerText.trim() + '/popup');
+          const data = await response.text();
+          const popover = bootstrap.Popover.getInstance(ev.target);
+          if (popover && data) {
+            ev.target.popupLoaded = true;
+            popover.setContent({ '.popover-body': data });
+            flask_moment_render_all();
+          }
+        });
+      }
+    }
+    document.addEventListener('DOMContentLoaded', initialize_popovers);
+    // 导航栏中的静态消息计数徽章
+    // 设置徽章元素中的消息数量，并调整其可见性，使得当计数为 0 时徽章隐藏，否则显示。
+    function set_message_count(n) {
+      // 定位表示徽章的<span>元素
+      const count = document.getElementById('message_count');
+      count.innerText = n;
+      count.style.visibility = n ? 'visible' : 'hidden';
+    }
+    // 轮询通知
+    {% if current_user.is_authenticated %}
+    function initialize_notifications() {
+      // since初始值为0，表示从头开始获取通知
+      let since = 0;
+      setInterval(async function () {
+        // fetch() 向新通知路由发出 Ajax 请求。当此调用返回时，它会遍历通知列表。当收到名为 unread_message_count 的通知时，通过调用上述定义函数并传入通知中的计数来调整消息计数徽章。
+        // 第一次请求会发送到/notifications?since=0，一旦收到通知，就会将`since`更新为它的时间戳。这确保了不会收到重复的通知
+        const response = await fetch('{{ url_for('main.notifications') }}?since=' + since);
+        const notifications = await response.json();
+        for (let i = 0; i < notifications.length; i++) {
+          if (notifications[i].name == 'unread_message_count')
+            set_message_count(notifications[i].data);
+          since = notifications[i].timestamp;
+        }
+      // 轮询间隔设置为 10 秒
+      }, 10000);
+    }
+    document.addEventListener('DOMContentLoaded', initialize_notifications);
+    {% endif %}
+  </script>
+</body>
+
+</html>

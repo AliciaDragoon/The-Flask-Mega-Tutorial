@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if title %}
+  <title>{{ title }} - Microblog</title>
+  {% else %}
+  <title>{{ _('Welcome to Microblog') }}</title>
+  {% endif %}
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
+</head>
+
+<body>
+  <nav class="navbar navbar-expand-lg bg-body-tertiary">
+    <div class="container">
+      <a class="navbar-brand" href="{{ url_for('main.index') }}">Microblog</a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.index') }}">{{ _('Home') }}</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.explore') }}">{{ _('Explore') }}</a>
+          </li>
+          {% if g.search_form %}
+          <form class="navbar-form navbar-left" method="get" action="{{ url_for('main.search') }}">
+            <div class="form-group">
+              {{ g.search_form.q(size=20, class='form-control', placeholder=g.search_form.q.label.text) }}
+            </div>
+          </form>
+          {% endif %}
+        </ul>
+        <ul class="navbar-nav mb-2 mb-lg-0">
+          {% if current_user.is_anonymous %}
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('auth.login') }}">{{ _('Login') }}</a>
+          </li>
+          {% else %}
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('main.user', username=current_user.username) }}">{{
+              _('Profile') }}</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" href="{{ url_for('auth.logout') }}">{{ _('Logout') }}</a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </nav>
+  <div class="container mt-3">
+    {% with messages = get_flashed_messages() %}
+    {% if messages %}
+    {% for message in messages %}
+    <div class="alert alert-info" role="alert">{{ message }}</div>
+    {% endfor %}
+    {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-C6RzsynM9kWDrMNeT87bh95OGNyZPhcTNXj1NW7RuBCsyN/o0jlpcV8Qyq46cDfL" crossorigin="anonymous">
+    </script>
+  {{ moment.include_moment() }}
+  {{ moment.lang(g.locale) }}
+  <script>
+    async function translate(sourceElem, destElem, sourceLang, destLang) {
+      document.getElementById(destElem).innerHTML =
+        '<img src="{{ url_for('static', filename='loading.gif') }}">';
+      const response = await fetch('/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({
+          text: document.getElementById(sourceElem).innerText,
+          source_language: sourceLang,
+          dest_language: destLang
+        })
+      })
+      const data = await response.json();
+      document.getElementById(destElem).innerText = data.text;
+    }
+
+    function initialize_popovers() {
+      // 获取所有具有 'user_popup' 类的元素
+      const popups = document.getElementsByClassName('user_popup');
+
+      // 遍历每个元素并初始化 Popover
+      for (let i = 0; i < popups.length; i++) {
+        // 创建 Bootstrap Popover 实例
+        const popover = new bootstrap.Popover(popups[i], {
+          content: 'Loading...',  // 初始显示内容
+          trigger: 'hover focus', // 触发方式：鼠标悬停和获得焦点
+          placement: 'right',     // 弹窗显示在右侧
+          html: true,             // 允许 HTML 内容
+          sanitize: false,        // 禁用内容清理（因为从服务器获取的是可信内容
+          delay: { show: 500, hide: 0 }, // 用户悬停时，延迟500ms后显示弹窗
+          container: popups[i],   //将弹窗附加到当前元素
+          customClass: 'd-inline', // 添加自定义 CSS 类
+        });
+        // 监听弹窗显示事件    
+        popups[i].addEventListener('show.bs.popover', async (ev) => {
+          // 如果已经加载过内容，直接返回避免重复请求
+          if (ev.target.popupLoaded) {
+            return;
+          }
+
+          // 异步获取用户详细信息
+          const response = await fetch('/user/' + ev.target.innerText.trim() + '/popup');
+          const data = await response.text();
+
+          // 获取当前 Popover 实例
+          const popover = bootstrap.Popover.getInstance(ev.target);
+
+          // 如果实例存在且有数据，更新弹窗内容
+          if (popover && data) {
+            ev.target.popupLoaded = true;  // 标记为已加载
+            popover.setContent({ '.popover-body': data });  // 更新内容
+            flask_moment_render_all();  // 渲染时间格式化（Flask-Moment扩展）
+          }
+        });
+      }
+    }
+    // 当 DOM 加载完成后执行初始化函数
+    document.addEventListener('DOMContentLoaded', initialize_popovers);
+  </script>
+</body>
+
+</html>

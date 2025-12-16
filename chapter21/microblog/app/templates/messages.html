@@ -1,0 +1,26 @@
+<!-- 查看私信消息的 HTML 模板 -->
+<!-- Post 和 Message 实例的结构几乎完全相同，区别是 Message 多了一个 recipient 关系，它总是当前用户 -->
+{% extends "base.html" %}
+
+{% block content %}
+<h1>{{ _('Messages') }}</h1>
+<!-- 使子模板中所有对 post 的引用在私信上也能正常工作 -->
+{% for post in messages %}
+
+{% include '_post.html' %}
+{% endfor %}
+<nav aria-label="Post navigation">
+    <ul class="pagination">
+        <li class="page-item{% if not prev_url %} disabled{% endif %}">
+            <a class="page-link" href="#">
+                <span aria-hidden="true">&larr;</span> {{ _('Newer messages') }}
+            </a>
+        </li>
+        <li class="page-item{% if not next_url %} disabled{% endif %}">
+            <a class="page-link" href="#">
+                {{ _('Older messages') }} <span aria-hidden="true">&rarr;</span>
+            </a>
+        </li>
+    </ul>
+</nav>
+{% endblock %}

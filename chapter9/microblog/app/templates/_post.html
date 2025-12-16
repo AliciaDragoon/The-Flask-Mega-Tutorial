@@ -1,0 +1,12 @@
+<table>
+    <tr valign="top">
+        <td><img src="{{ post.author.avatar(36) }}"></td>
+        <td>
+            <a href="{{ url_for('user', username=post.author.username) }}">
+<!--                在博客文章中显示作者链接-->
+                {{ post.author.username }}
+            </a>
+            says:<br>{{post.body }}
+        </td>
+    </tr>
+</table>

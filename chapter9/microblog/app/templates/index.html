@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <h1>Hi, {{ current_user.username }}!</h1>
+    {% if form %}
+    <!--只有当 form 变量存在且为真值时，才会渲染 <form>...</form> 部分；如果 form 变量不存在、为 None 或空值，则不会显示表单-->
+    <form action="" method="post">
+        {{ form.hidden_tag() }}
+        <p>
+            {{ form.post.label }}<br>
+            {{ form.post(cols=32, rows=4) }}<br>
+            {% for error in form.post.errors %}
+            <span style="color: red;">[{{ error }}]</span>
+            {% endfor %}
+        </p>
+        <p>{{ form.submit() }}</p>
+    </form>
+    {% endif %}
+
+    <!--使用子模板在首页和探索页面中渲染博客文章-->
+    {% for post in posts %}
+        {% include '_post.html' %}
+    {% endfor %}
+
+    <!--在模板中渲染分页链接-->
+    {% if prev_url %}
+    <a href="{{ prev_url }}">Newer posts</a>
+    <!--第一个链接标记为"较新的文章"，指向上一页-->
+    {% endif %}
+    {% if next_url %}
+    <a href="{{ next_url }}">Older posts</a>
+    <!--第二个链接标记为"较旧的文章"，指向下一页的文章列表。-->
+    {% endif %}
+    <!--通过条件判断，若这两个链接中的任何一个值为` None `，则该链接会从页面中省略。-->
+
+{% endblock %}

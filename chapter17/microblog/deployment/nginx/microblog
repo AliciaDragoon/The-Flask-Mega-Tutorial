@@ -1,0 +1,37 @@
+server {
+    # 监听80端口（HTTP）
+    listen 80;
+    server_name _;
+    location / {
+        # 将所有请求重定向到相同URL的HTTPS版本
+        return 301 https://$host$request_uri;
+    }
+}
+server {
+    # 监听443端口（HTTPS）
+    listen 443 ssl;
+    server_name _;
+
+    # 自签名SSL证书的位置
+    ssl_certificate /home/ubuntu/microblog/certs/cert.pem;
+    ssl_certificate_key /home/ubuntu/microblog/certs/key.pem;
+
+    # 将访问日志和错误日志写入/var/log目录
+    access_log /var/log/microblog_access.log;
+    error_log /var/log/microblog_error.log;
+
+    location / {
+        # 将应用程序请求转发到gunicorn服务器
+        proxy_pass http://localhost:8000;
+        proxy_redirect off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    location /static {
+        # 直接处理静态文件，无需转发给应用程序
+        alias /home/ubuntu/microblog/app/static;
+        expires 30d;
+    }
+}

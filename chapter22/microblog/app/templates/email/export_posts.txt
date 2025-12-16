@@ -1,0 +1,8 @@
+# 导出文章文本电子邮件模板
+Dear {{ user.username }},
+
+Please find attached the archive of your posts that you requested.
+
+Sincerely,
+
+The Microblog Team

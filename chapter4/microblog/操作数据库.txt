@@ -1,0 +1,78 @@
+>>> # 导入应用、数据库实例、模型和 SQLAlchemy 入口点
+>>> from app import app, db
+>>> from app.models import User, Post
+>>> import sqlalchemy as sa
+
+>>> # 创建并推入一个应用上下文
+>>> app.app_context().push()
+
+>>> # 创建一个新用户
+>>> u = User(username='john', email='john@example.com')
+>>> db.session.add(u)
+>>> db.session.commit()
+
+>>> # 添加另一个用户
+>>> u = User(username='susan', email='susan@example.com')
+>>> db.session.add(u)
+>>> db.session.commit()
+
+>>> # 数据库可以回答一个返回所有用户的查询
+>>> query = sa.select(User)
+>>> users = db.session.scalars(query).all()
+>>> users
+[<User john>, <User susan>]
+
+>>> # 使用迭代器返回查询
+>>> users = db.session.scalars(query)
+>>> for u in users:
+...     print(u.id, u.username)
+...
+1 john
+2 susan
+
+>>> # 按id查询用户
+>>> u = db.session.get(User, 1)
+>>> u
+<User john>
+
+>>> # 添加一篇博客文章
+>>> u = db.session.get(User, 1)
+>>> p = Post(body='my first post!', author=u)
+>>> db.session.add(p)
+>>> db.session.commit()
+
+>>> # 获取某个用户的所有帖子
+>>> u = db.session.get(User, 1)
+>>> u
+<User john>
+>>> query = u.posts.select()
+>>> posts = db.session.scalars(query).all()
+>>> posts
+[<Post my first post!>]
+
+>>> # 获取一个没有帖子的用户
+>>> u = db.session.get(User, 2)
+>>> u
+<User susan>
+>>> query = u.posts.select()
+>>> posts = db.session.scalars(query).all()
+>>> posts
+[]
+
+>>> # 获取所有帖子并打印作者和内容
+>>> query = sa.select(Post)
+>>> posts = db.session.scalars(query)
+>>> for p in posts:
+...     print(p.id, p.author.username, p.body)
+...
+1 john my first post!
+
+>>> # 按字母逆序获取所有用户
+>>> query = sa.select(User).order_by(User.username.desc())
+>>> db.session.scalars(query).all()
+[<User susan>, <User john>]
+
+>>> # 获取所有用户名以 "s" 开头的用户
+>>> query = sa.select(User).where(User.username.like('s%'))
+>>> db.session.scalars(query).all()
+[<User susan>]

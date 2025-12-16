@@ -1,0 +1,6 @@
+# 要添加一种新语言:
+(venv) $ flask translate init <language-code>
+# 在修改 _() 和 _l() 语言标记后，更新所有语言:
+(venv) $ flask translate update
+# 更新翻译文件后编译所有语言
+(venv) $ flask translate compile
